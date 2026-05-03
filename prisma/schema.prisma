@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// Delivery zones for local delivery
+model DeliveryZone {
+  id          String   @id @default(uuid())
+  shop        String
+  name        String
+  description String?
+  // GeoJSON polygon for zone boundaries
+  boundaries  String   // Stored as JSON string: { type: "Polygon", coordinates: [...] }
+  color       String   @default("#00FF00") // Hex color for map display
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  rates       Rate[]
+  
+  @@index([shop])
+}
+
+// Shipping rates per zone
+model Rate {
+  id            String       @id @default(uuid())
+  zoneId        String
+  zone          DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  name          String       // e.g., "Standard Delivery"
+  price         Decimal @db.Decimal(10, 2)
+  description   String?
+  minOrderValue Decimal? @db.Decimal(10, 2)
+  maxOrderValue Decimal? @db.Decimal(10, 2)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+// Customer GPS coordinates captured
+model CustomerLocation {
+  id          String   @id @default(uuid())
+  shop        String
+  orderId     String?  // Set when order is created
+  cartToken   String?  // Used before order is created
+  lat         Decimal @db.Decimal(10, 8)
+  lng         Decimal @db.Decimal(11, 8)
+  address     String?  // Formatted address from geocoding
+  zoneId      String?  // Which zone they fell into
+  placedAt    DateTime @default(now())
+  
+  @@index([shop])
+  @@index([orderId])
+  @@index([cartToken])
+}
